@@ -1,12 +1,11 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 import math
 import re
 
 UNITS = {'temperature':'℃','humidity':'RH','pressure':'hPa'}
 STAMP_PATTERN = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2})?')
-JIADING_TIME = timezone(timedelta(hours=8))
 
 def number(x):
     return type(x) in (int,float) and math.isfinite(x)
@@ -40,7 +39,8 @@ def decode(topic: str, payload: bytes) -> Frame:
     stamp=msg.get('timestamp')
     if not isinstance(stamp,str) or not STAMP_PATTERN.fullmatch(stamp): raise ValueError('invalid ISO-8601 timestamp')
     time=datetime.fromisoformat(stamp.replace('Z','+00:00'))
-    if time.tzinfo is None: time=time.replace(tzinfo=JIADING_TIME)
+    # Team convention: keep the clock time of offset-free payloads and label it UTC.
+    if time.tzinfo is None: time=time.replace(tzinfo=timezone.utc)
     if kind=='bundle':
         values,units=msg.get('values'),msg.get('units')
         if not isinstance(values,dict) or not isinstance(units,dict): raise ValueError('invalid bundle structure')

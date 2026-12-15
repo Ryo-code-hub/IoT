@@ -37,10 +37,18 @@ class ActualContractTests(unittest.TestCase):
         self.assertEqual(self.d.label('temperature'),'4 ℃')
         self.assertEqual(self.d.label('humidity'),'91 RH')
         self.assertTrue(self.d.above('temperature',3))
+    def test_naive_midnight_retains_clock_time(self):
+        for metric in ('temperature', 'bundle'):
+            with self.subTest(metric=metric):
+                ts = '2014-02-15T00:00:00'
+                f = decode(*wire(metric=metric, ts=ts))
+                self.assertEqual(f.timestamp.isoformat(), '2014-02-15T00:00:00+00:00')
+                self.assertEqual(f.timestamp, decode(*wire(metric=metric, ts=ts + 'Z')).timestamp)
+                self.assertEqual(f.timestamp, decode(*wire(metric=metric, ts='2014-02-15T08:00:00+08:00')).timestamp)
     def test_offset_time_order(self):
         self.d.accept(*wire(ts='2014-02-13T06:00:01',value=4))
         self.assertFalse(self.d.accept(*wire(ts='2014-02-13T00:00:00+02:00',value=9)))
-        self.assertTrue(self.d.accept(*wire(ts='2014-02-12T22:00:02Z',value=6)))
+        self.assertTrue(self.d.accept(*wire(ts='2014-02-13T06:00:02Z',value=6)))
         self.assertEqual(self.d.label('temperature'),'6 ℃')
     def test_selection_stable(self):
         self.d.accept(*wire())
