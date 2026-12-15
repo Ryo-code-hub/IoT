@@ -79,6 +79,8 @@ class FakePaho:
     def loop_start(self): self.calls.append(('start',)); return 0
     def subscribe(self,topic,qos):
         self.calls.append(('subscribe',topic,qos)); self.mid+=1; return self.subscribe_rc,self.mid
+    def unsubscribe(self,topic):
+        self.calls.append(('unsubscribe',topic)); self.mid+=1; return 0,self.mid
     def disconnect(self): self.calls.append(('disconnect',))
     def loop_stop(self): self.calls.append(('stop',))
     def connack(self,rc=0): self.on_connect(self,None,None,SimpleNamespace(value=rc),None)
@@ -116,3 +118,32 @@ class TransportTests(unittest.TestCase):
     def test_invalid_qos(self):
         with self.assertRaises(ValueError): self.sub.start(qos=3)
         self.assertEqual(self.clients,[])
+    def test_change_filter_reconnect_and_unsubscribe(self):
+        self.sub.start()
+        c=self.clients[-1]
+        c.connack()
+        c.suback()
+        self.sub.change('iot/env/+/temperature',2)
+        self.assertEqual(c.calls[-1],('unsubscribe','iot/env/+/+'))
+        c.on_unsubscribe(c,None,c.mid,[],None)
+        self.assertEqual(c.calls[-1],('subscribe','iot/env/+/temperature',2))
+        c.suback(2)
+        c.on_disconnect(c,None,None,None,None)
+        c.connack()
+        self.assertEqual(c.calls[-1],('subscribe','iot/env/+/temperature',2))
+        c.suback(2)
+        self.sub.change(None)
+        c.on_unsubscribe(c,None,c.mid,[],None)
+        self.assertEqual(self.states[-1],'unsubscribed')
+        count=len(c.calls)
+        c.on_disconnect(c,None,None,None,None)
+        c.connack()
+        self.assertEqual(len(c.calls),count)
+        self.assertEqual(self.states[-1],'unsubscribed')
+
+    def test_invalid_filters_do_not_replace_client(self):
+        self.sub.start()
+        for bad in ('iot/env/#/temperature','iot/env/A+/+', 'iot/env//bundle','other/#','iot/env/a/b/c'):
+            with self.assertRaises(ValueError):
+                self.sub.start(topic=bad)
+        self.assertEqual(len(self.clients),1)
