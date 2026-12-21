@@ -74,6 +74,8 @@ class Dashboard:
         except (ValueError,KeyError,TypeError,OverflowError,RecursionError):
             self.invalid_frames+=1
             return False
+        return self.apply(frame)
+    def apply(self,frame) -> bool:
         station=self.stations.get(frame.station)
         if station is None:
             station=self.stations[frame.station]=Station(frame.location,frame.timestamp)
