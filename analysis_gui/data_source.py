@@ -175,9 +175,9 @@ class AnalysisGateway(QObject):
             data.mean_times = _to_datetimes(mean.index)
             data.mean_values = _clean_floats(mean.to_numpy())
             data.freq_label = "小时均值" if freq == "h" else "日均值"
-        series = raw[metric].dropna()
-        data.times = _to_datetimes(series.index)
-        data.values = _clean_floats(series.to_numpy())
+        # Raw observations keep their gaps; the mean line below uses the cleaned series.
+        data.times = _to_datetimes(before.index)
+        data.values = _clean_floats(before.to_numpy())
         return data
 
     def forecast(self, station_id: str, metric: str, start: datetime,
