@@ -164,8 +164,11 @@ class AnalysisGateway(QObject):
         raw = self.store.clean(station_id, start, end)
         if raw.empty:
             raise ValueError("所选时段内没有数据")
-        observed = int(raw[metric].notna().sum())
-        imputed = int(raw[metric].isna().sum())
+        # ``raw`` is already interpolated, so count observations before cleaning:
+        # imputed = rows that gained a value through interior interpolation.
+        before = self.store.query(station_id, start, end).set_index("timestamp")[metric]
+        observed = int(before.notna().sum())
+        imputed = int(raw[metric].notna().sum()) - observed
         data = TrendData(metric=metric, observed=observed, imputed=imputed)
         if freq:
             mean = raw[metric].resample(freq).mean().dropna()
