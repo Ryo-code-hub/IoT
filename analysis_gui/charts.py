@@ -89,7 +89,7 @@ class ForecastChart(BaseChart):
 
     def render(self, data: ForecastData) -> None:
         self.reset()
-        grid = self.figure.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.32)
+        grid = self.figure.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.18)
         ax = self.figure.add_subplot(grid[0])
         ax_res = self.figure.add_subplot(grid[1], sharex=ax)
         color = METRIC_COLORS[data.metric]
@@ -131,6 +131,7 @@ class ForecastChart(BaseChart):
         _format_time_axis(ax)
         ax.legend(loc="upper left", ncol=2)
         ax.margins(x=0.01)
+        ax.tick_params(labelbottom=False)
 
         metrics = data.metrics or {}
 
